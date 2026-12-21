@@ -30,7 +30,8 @@ export interface FaviconOptions {
 	/**
 	 * Path to the source favicon, relative to the project root.
 	 * When omitted, whereami looks for an existing `<link rel="icon">` in `index.html`,
-	 * then falls back to, in order: `public/favicon.{svg,png,ico}` (Vite), then
+	 * then falls back to, in order: `favicon.{svg,png,ico}` in Vite's `publicDir`
+	 * (`public/` by default), then
 	 * `static/favicon.{svg,png,ico}` (SvelteKit's static assets dir), then
 	 * `src/lib/assets/favicon.{svg,png}` (where `sv create` scaffolds the favicon
 	 * imported into the root `+layout.svelte`).

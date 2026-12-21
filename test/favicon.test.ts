@@ -89,6 +89,24 @@ describe("findFaviconSource", () => {
 		expect(found).toBe(path.join(root, "public/favicon.svg"));
 	});
 
+	it("finds the icon index.html links from public/, ignoring its query string", async () => {
+		const root = path.join(fixtures, "linked-public");
+		const found = await findFaviconSource(root, undefined);
+		expect(found).toBe(path.join(root, "public/logo.svg"));
+	});
+
+	it("doesn't let a linked .ico hide the favicon.svg next to it", async () => {
+		const root = path.join(fixtures, "linked-ico");
+		const found = await findFaviconSource(root, undefined);
+		expect(found).toBe(path.join(root, "public/favicon.svg"));
+	});
+
+	it("looks in a custom publicDir", async () => {
+		const root = path.join(fixtures, "custom-dirs");
+		const found = await findFaviconSource(root, undefined, path.join(root, "assets"));
+		expect(found).toBe(path.join(root, "assets/favicon.svg"));
+	});
+
 	it("returns null when no candidate exists", async () => {
 		const root = path.join(fixtures, "basic");
 		const found = await findFaviconSource(root, undefined);

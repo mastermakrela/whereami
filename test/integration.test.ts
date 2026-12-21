@@ -9,6 +9,7 @@ import whereami from "../src/index.js";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const basicRoot = path.join(here, "fixtures/basic");
 const withIconRoot = path.join(here, "fixtures/withicon");
+const customDirsRoot = path.join(here, "fixtures/custom-dirs");
 
 let server: ViteDevServer | undefined;
 
@@ -17,6 +18,7 @@ afterEach(async () => {
 	server = undefined;
 	await rm(path.join(basicRoot, "dist-test"), { recursive: true, force: true });
 	await rm(path.join(withIconRoot, "dist-test"), { recursive: true, force: true });
+	await rm(path.join(customDirsRoot, "dist-test"), { recursive: true, force: true });
 });
 
 describe("build", () => {
@@ -81,6 +83,24 @@ describe("build", () => {
 		);
 		expect(favicon).toContain("<filter");
 		expect(favicon).toContain('flood-color="#f59e0b"');
+	});
+
+	it("tints the favicon from a custom publicDir", async () => {
+		await build({
+			root: customDirsRoot,
+			configFile: false,
+			logLevel: "silent",
+			mode: "development",
+			publicDir: "assets",
+			build: { outDir: "dist-test", write: true },
+			plugins: [whereami()],
+		});
+
+		const favicon = await readFile(
+			path.join(customDirsRoot, "dist-test/__whereami-favicon.svg"),
+			"utf-8",
+		);
+		expect(favicon).toContain('id="brand"');
 	});
 
 	it("respects a custom detect() and environments map", async () => {

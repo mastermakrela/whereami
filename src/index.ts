@@ -72,6 +72,7 @@ export default function whereami(options: WhereAmIOptions = {}): Plugin {
 
 	let root: string;
 	let base: string;
+	let publicDir: string | undefined;
 	let command: "build" | "serve";
 	let env: Record<string, string>;
 	let envKey: string;
@@ -89,7 +90,7 @@ export default function whereami(options: WhereAmIOptions = {}): Plugin {
 		if (!faviconPromise) {
 			const promise: Promise<FaviconResult | null> = (async () => {
 				if (!faviconEnabled || !envConfig.color) return null;
-				const source = await findFaviconSource(root, options.favicon);
+				const source = await findFaviconSource(root, options.favicon, publicDir);
 				faviconSourcePath = source;
 				return resolveFavicon(source, envConfig.color, pkg.name);
 			})();
@@ -122,6 +123,7 @@ export default function whereami(options: WhereAmIOptions = {}): Plugin {
 				}
 				root = config.root;
 				base = config.base;
+				publicDir = config.publicDir || undefined;
 				command = config.command;
 				pkg = options.pkg ?? (await readPkgInfo(root, options.packageJsonPath));
 				env = loadEnv(config.mode, root, "");

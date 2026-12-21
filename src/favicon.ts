@@ -9,17 +9,14 @@ export interface FaviconResult {
 
 /** Matches an existing favicon `<link>` tag, shared with `stripFaviconLinks` in html.ts. */
 export const ICON_LINK_RE = /<link\s+[^>]*rel=["'](?:shortcut icon|icon)["'][^>]*>/i;
-const HREF_RE = /href=["']([^"']+)["']/i;
+const HREF_RE = /href=["']([^"'?#]+)/i;
 
-// Preference order, first hit wins: Vite's own `public/` dir, then SvelteKit's
+// Preference order after Vite's `publicDir`, first hit wins: SvelteKit's
 // `static/` (its equivalent of `public/`), then the path `sv create` scaffolds
 // import the favicon from (src/lib/assets/favicon.svg, imported into the root
 // +layout.svelte's <svelte:head>) — so a fresh SvelteKit app's brand favicon is
 // found before we'd otherwise fall back to generating a letter icon.
 const DEFAULT_CANDIDATES = [
-	"public/favicon.svg",
-	"public/favicon.png",
-	"public/favicon.ico",
 	"static/favicon.svg",
 	"static/favicon.png",
 	"static/favicon.ico",
@@ -63,6 +60,7 @@ async function exists(io: NodeIO, target: string): Promise<boolean> {
 export async function findFaviconSource(
 	root: string,
 	options: FaviconOptions | undefined,
+	publicDir = "public",
 ): Promise<string | null> {
 	const io = await loadNodeIO();
 	if (!io) {
@@ -88,15 +86,20 @@ export async function findFaviconSource(
 		const linkMatch = html.match(ICON_LINK_RE)?.[0];
 		const href = linkMatch?.match(HREF_RE)?.[1];
 		if (href && !href.startsWith("http") && !href.startsWith("data:")) {
-			const resolved = io.path.resolve(root, href.replace(/^\//, ""));
-			if (await exists(io, resolved)) return resolved;
+			// Same precedence as Vite, which serves `/logo.svg` from `publicDir` before the root.
+			// A linked .ico can't be tinted, so it must not hide a `favicon.svg` next to it.
+			const inPublicDir = io.path.join(io.path.resolve(root, publicDir), href);
+			if (/\.(svg|png)$/i.test(href) && (await exists(io, inPublicDir))) return inPublicDir;
+			const inRoot = io.path.join(root, href);
+			if (await exists(io, inRoot)) return inRoot;
 		}
 	}
 
-	// Sequential on purpose: `DEFAULT_CANDIDATES` is in preference order and the first hit
+	// Sequential on purpose: the candidates are in preference order and the first hit
 	// wins, so checking them in parallel would only stat files we don't need.
-	for (const candidate of DEFAULT_CANDIDATES) {
-		const resolved = io.path.join(root, candidate);
+	const publicCandidates = ["svg", "png", "ico"].map((ext) => `${publicDir}/favicon.${ext}`);
+	for (const candidate of [...publicCandidates, ...DEFAULT_CANDIDATES]) {
+		const resolved = io.path.resolve(root, candidate);
 		// oxlint-disable-next-line no-await-in-loop
 		if (await exists(io, resolved)) return resolved;
 	}
