@@ -25,6 +25,11 @@ describe("tintSvg", () => {
 		expect(out.indexOf("<svg")).toBeLessThan(out.indexOf("<filter"));
 	});
 
+	it("tints an svg that has a comment after the closing tag", () => {
+		const out = tintSvg("<svg><circle/></svg>\n<!-- made with x -->\n", "#ff0000");
+		expect(out).toContain('<g filter="url(#whereami-tint)"><circle/></g></svg>');
+	});
+
 	it("returns the input unchanged if it doesn't look like an svg", () => {
 		expect(tintSvg("not an svg", "#ff0000")).toBe("not an svg");
 	});

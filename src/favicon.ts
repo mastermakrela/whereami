@@ -158,7 +158,7 @@ export class UnsupportedFaviconError extends Error {
 
 /** Wrap an SVG's content in a `<g filter>` that desaturates it and re-tints it with `color`. */
 export function tintSvg(svg: string, color: string): string {
-	const match = svg.match(/^([\s\S]*?<svg\b[^>]*>)([\s\S]*)(<\/svg>\s*)$/i);
+	const match = svg.match(/^([\s\S]*?<svg\b[^>]*>)([\s\S]*)(<\/svg>[\s\S]*)$/i);
 	if (!match) return svg;
 	const [, open, inner, close] = match;
 
