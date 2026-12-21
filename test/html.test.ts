@@ -5,6 +5,7 @@ import {
 	badgeTag,
 	consoleBannerTag,
 	faviconLinkTag,
+	injectIntoHead,
 	metaTags,
 	neutralizeFaviconLinks,
 	stripFaviconLinks,
@@ -23,6 +24,23 @@ describe("applyTitlePrefix", () => {
 	it("is a no-op for an empty prefix or missing title", () => {
 		expect(applyTitlePrefix("<title>App</title>", "")).toBe("<title>App</title>");
 		expect(applyTitlePrefix("<div>no title</div>", "🟢 ")).toBe("<div>no title</div>");
+	});
+
+	it("leaves an inline svg's title in the body alone", () => {
+		const body = "</head><body><svg><title>Icon</title></svg></body>";
+		expect(applyTitlePrefix(`<head>${body}`, "🟢 ")).toBe(`<head>${body}`);
+		expect(applyTitlePrefix(`<head><title>App</title>${body}`, "🟢 ")).toBe(
+			`<head><title>🟢 App</title>${body}`,
+		);
+	});
+});
+
+describe("injectIntoHead", () => {
+	it("inserts $ sequences literally", () => {
+		const tag = { tag: "meta", attrs: { name: "app-name", content: "a$&b$'c" } };
+		expect(injectIntoHead("<head></head><body></body>", [tag])).toBe(
+			`<head><meta name="app-name" content="a$&amp;b$'c"></head><body></body>`,
+		);
 	});
 });
 
