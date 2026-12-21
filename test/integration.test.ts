@@ -103,6 +103,21 @@ describe("build", () => {
 		expect(favicon).toContain('id="brand"');
 	});
 
+	it("reads WHEREAMI_ENV from a custom envDir", async () => {
+		await build({
+			root: customDirsRoot,
+			configFile: false,
+			logLevel: "silent",
+			mode: "development",
+			envDir: "env",
+			build: { outDir: "dist-test", write: true },
+			plugins: [whereami()],
+		});
+
+		const html = await readFile(path.join(customDirsRoot, "dist-test/index.html"), "utf-8");
+		expect(html).toContain('name="app-environment" content="staging"');
+	});
+
 	it("respects a custom detect() and environments map", async () => {
 		await build({
 			root: basicRoot,

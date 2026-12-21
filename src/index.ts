@@ -126,7 +126,7 @@ export default function whereami(options: WhereAmIOptions = {}): Plugin {
 				publicDir = config.publicDir || undefined;
 				command = config.command;
 				pkg = options.pkg ?? (await readPkgInfo(root, options.packageJsonPath));
-				env = loadEnv(config.mode, root, "");
+				env = loadEnv(config.mode, config.envDir, "");
 				envKey = detect({ mode: config.mode, command, env });
 				envConfig = environments[envKey] ?? {};
 			},
