@@ -118,6 +118,36 @@ describe("build", () => {
 		expect(html).toContain('name="app-environment" content="staging"');
 	});
 
+	it("points nested pages at the root favicon with a relative base", async () => {
+		await build({
+			root: customDirsRoot,
+			configFile: false,
+			logLevel: "silent",
+			mode: "development",
+			base: "./",
+			build: {
+				outDir: "dist-test",
+				write: true,
+				rollupOptions: {
+					input: [
+						path.join(customDirsRoot, "index.html"),
+						path.join(customDirsRoot, "nested/index.html"),
+					],
+				},
+			},
+			plugins: [whereami()],
+		});
+
+		const outDir = path.join(customDirsRoot, "dist-test");
+		for (const page of ["index.html", "nested/index.html"]) {
+			const html = await readFile(path.join(outDir, page), "utf-8");
+			const href = html.match(/rel="icon"[^>]*href="([^"]+)"/)?.[1] ?? "";
+			expect(existsSync(path.resolve(outDir, path.dirname(page), href)), `${page}: ${href}`).toBe(
+				true,
+			);
+		}
+	});
+
 	it("respects a custom detect() and environments map", async () => {
 		await build({
 			root: basicRoot,

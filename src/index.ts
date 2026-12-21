@@ -191,7 +191,7 @@ export default function whereami(options: WhereAmIOptions = {}): Plugin {
 			});
 		},
 
-		async transformIndexHtml(html) {
+		async transformIndexHtml(html, { path }) {
 			let out = applyTitlePrefix(html, envConfig.titlePrefix ?? "");
 			const tags = [];
 
@@ -205,7 +205,10 @@ export default function whereami(options: WhereAmIOptions = {}): Plugin {
 			const favicon = await computeFavicon();
 			if (favicon) {
 				out = stripFaviconLinks(out);
-				tags.push(faviconLinkTag(joinUrl(base, faviconFileNameFor(favicon.ext)), favicon.ext));
+				// A relative `base` resolves against the page, so a nested page has to climb back up.
+				const up = base.startsWith(".") ? "../".repeat(path.split("/").length - 2) : "";
+				const href = joinUrl(base, up + faviconFileNameFor(favicon.ext));
+				tags.push(faviconLinkTag(href, favicon.ext));
 			}
 
 			if (banner.enabled) {
