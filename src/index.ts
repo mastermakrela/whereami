@@ -30,6 +30,7 @@ export type {
 	BadgeOptions,
 	BadgeEndpointOptions,
 	WhereAmIBuild,
+	PkgInfo,
 } from "./types.js";
 
 const FAVICON_BASENAME = "__whereami-favicon";
