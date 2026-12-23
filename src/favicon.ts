@@ -107,7 +107,10 @@ export async function findFaviconSource(
 	return null;
 }
 
-/** Tint `source` if given, otherwise generate the default letter icon; never throws. */
+/**
+ * Tint `source` if given, otherwise (or for an unsupported format) generate the default letter
+ * icon. Still throws for a file that can't be read or decoded.
+ */
 export async function resolveFavicon(
 	source: string | null,
 	color: string,
