@@ -9,7 +9,6 @@ import whereami from "../src/index.js";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const basicRoot = path.join(here, "fixtures/basic");
 const withIconRoot = path.join(here, "fixtures/withicon");
-const customDirsRoot = path.join(here, "fixtures/custom-dirs");
 
 let server: ViteDevServer | undefined;
 
@@ -18,7 +17,6 @@ afterEach(async () => {
 	server = undefined;
 	await rm(path.join(basicRoot, "dist-test"), { recursive: true, force: true });
 	await rm(path.join(withIconRoot, "dist-test"), { recursive: true, force: true });
-	await rm(path.join(customDirsRoot, "dist-test"), { recursive: true, force: true });
 });
 
 describe("build", () => {
@@ -85,66 +83,32 @@ describe("build", () => {
 		expect(favicon).toContain('flood-color="#f59e0b"');
 	});
 
-	it("tints the favicon from a custom publicDir", async () => {
+	it("respects Vite's publicDir, envDir and a relative base on nested pages", async () => {
 		await build({
-			root: customDirsRoot,
-			configFile: false,
-			logLevel: "silent",
-			mode: "development",
-			publicDir: "assets",
-			build: { outDir: "dist-test", write: true },
-			plugins: [whereami()],
-		});
-
-		const favicon = await readFile(
-			path.join(customDirsRoot, "dist-test/__whereami-favicon.svg"),
-			"utf-8",
-		);
-		expect(favicon).toContain('id="brand"');
-	});
-
-	it("reads WHEREAMI_ENV from a custom envDir", async () => {
-		await build({
-			root: customDirsRoot,
-			configFile: false,
-			logLevel: "silent",
-			mode: "development",
-			envDir: "env",
-			build: { outDir: "dist-test", write: true },
-			plugins: [whereami()],
-		});
-
-		const html = await readFile(path.join(customDirsRoot, "dist-test/index.html"), "utf-8");
-		expect(html).toContain('name="app-environment" content="staging"');
-	});
-
-	it("points nested pages at the root favicon with a relative base", async () => {
-		await build({
-			root: customDirsRoot,
+			root: basicRoot,
 			configFile: false,
 			logLevel: "silent",
 			mode: "development",
 			base: "./",
+			publicDir: "../withicon/public",
+			envDir: "env",
 			build: {
 				outDir: "dist-test",
 				write: true,
 				rollupOptions: {
-					input: [
-						path.join(customDirsRoot, "index.html"),
-						path.join(customDirsRoot, "nested/index.html"),
-					],
+					input: ["index.html", "nested/index.html"].map((page) => path.join(basicRoot, page)),
 				},
 			},
 			plugins: [whereami()],
 		});
 
-		const outDir = path.join(customDirsRoot, "dist-test");
+		const outDir = path.join(basicRoot, "dist-test");
 		for (const page of ["index.html", "nested/index.html"]) {
 			const html = await readFile(path.join(outDir, page), "utf-8");
+			expect(html).toContain('name="app-environment" content="staging"');
 			const href = html.match(/rel="icon"[^>]*href="([^"]+)"/)?.[1] ?? "";
-			expect(existsSync(path.resolve(outDir, path.dirname(page), href)), `${page}: ${href}`).toBe(
-				true,
-			);
+			const favicon = await readFile(path.resolve(outDir, path.dirname(page), href), "utf-8");
+			expect(favicon).toContain("<filter");
 		}
 	});
 

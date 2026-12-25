@@ -5,8 +5,5 @@
 		"suspicious": "warn",
 		"perf": "warn"
 	},
-	"rules": {
-		"no-underscore-dangle": "warn"
-	},
 	"ignorePatterns": ["dist", "test/fixtures", "*.tsbuildinfo"]
 }

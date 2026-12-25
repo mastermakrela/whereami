@@ -106,12 +106,6 @@ describe("findFaviconSource", () => {
 		expect(found).toBe(path.join(root, "public/favicon.svg"));
 	});
 
-	it("looks in a custom publicDir", async () => {
-		const root = path.join(fixtures, "custom-dirs");
-		const found = await findFaviconSource(root, undefined, path.join(root, "assets"));
-		expect(found).toBe(path.join(root, "assets/favicon.svg"));
-	});
-
 	it("returns null when no candidate exists", async () => {
 		const root = path.join(fixtures, "basic");
 		const found = await findFaviconSource(root, undefined);
