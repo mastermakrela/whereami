@@ -4,6 +4,7 @@ import type { PkgInfo } from "./types.js";
 import type { ResolvedBannerOptions } from "./types.js";
 
 const TITLE_RE = /(<title[^>]*>)([\s\S]*?)(<\/title>)/i;
+const HEAD_END_RE = /<\/head>/i;
 const STRIP_ICON_LINKS_RE = new RegExp(`${ICON_LINK_RE.source}\\s*`, "gi");
 const NEUTRALIZE_ICON_LINKS_RE = new RegExp(ICON_LINK_RE.source, "gi");
 // The negative lookbehind keeps this from re-matching inside an already-neutralized
@@ -13,8 +14,14 @@ const NEUTRALIZE_ICON_LINKS_RE = new RegExp(ICON_LINK_RE.source, "gi");
 const REL_ATTR_RE = /(?<![\w-])rel=(["'])(shortcut icon|icon)\1/i;
 
 export function applyTitlePrefix(html: string, prefix: string): string {
-	if (!prefix || !TITLE_RE.test(html)) return html;
-	return html.replace(TITLE_RE, (_m, open, text, close) => `${open}${prefix}${text}${close}`);
+	if (!prefix) return html;
+	// Only the page's own title: a page without one can still have `<svg><title>` in its body.
+	const headEnd = html.search(HEAD_END_RE);
+	const head = headEnd === -1 ? html : html.slice(0, headEnd);
+	return (
+		head.replace(TITLE_RE, (_m, open, text, close) => `${open}${prefix}${text}${close}`) +
+		html.slice(head.length)
+	);
 }
 
 /** Remove any existing favicon `<link>` tags so ours doesn't end up alongside a stale one. */
@@ -79,7 +86,8 @@ function renderTag(tag: HtmlTagDescriptor): string {
 export function injectIntoHead(html: string, tags: HtmlTagDescriptor[]): string {
 	if (tags.length === 0) return html;
 	const insertion = tags.map(renderTag).join("");
-	return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, `${insertion}</head>`) : html;
+	// A replacer function, because `$&` and friends in a plain replacement string are expanded.
+	return html.replace(HEAD_END_RE, () => `${insertion}</head>`);
 }
 
 export function faviconLinkTag(href: string, ext: "svg" | "png"): HtmlTagDescriptor {

@@ -60,7 +60,7 @@ export default defineConfig({
 
 That's it. By default:
 
-- **prod** (`vite build`, i.e. `mode: "production"`) — no changes at all.
+- **prod** (`vite build`, i.e. `mode: "production"`) — favicon and title stay untouched, no badge; only the [build-info banner](#build-info-banner) is added.
 - **staging** (`vite build --mode staging`) — 🟠 orange favicon tint + `🟠 ` title prefix.
 - **dev** (`vite dev`, or any other/unknown mode) — 🟢 green favicon tint + `🟢 ` title prefix.
 
@@ -69,7 +69,7 @@ obvious when you're _not_ looking at production, so an unrecognized mode should
 look suspicious, not blend in.
 
 If your project already has a favicon (`<link rel="icon">` in `index.html`,
-`public/favicon.{svg,png}`, SvelteKit's `static/favicon.{svg,png}`, or the
+`favicon.{svg,png}` in Vite's `publicDir`, SvelteKit's `static/favicon.{svg,png}`, or the
 `src/lib/assets/favicon.{svg,png}` path the `sv create` scaffold uses), it
 gets tinted (hue/saturation swapped for the environment color, lightness
 preserved — a shape-preserving recolor, not a flat overlay). If there's none,
@@ -84,7 +84,7 @@ By default, whereami checks, in order:
 2. a few popular hosting platforms' own environment variables:
    - **Vercel** — `VERCEL_ENV`: `production` → `prod`, `preview` → `staging`, `development` → `dev`
    - **Cloudflare Pages** — [`CF_PAGES`/`CF_PAGES_BRANCH`](https://developers.cloudflare.com/pages/configuration/build-configuration/#environment-variables): the `main`/`master` branch → `prod`, any other branch → `staging`
-   - **Node** — `NODE_ENV=production` → `prod`
+   - **Node** — `NODE_ENV=production` → `prod` (not during `vite build`, which always sets it)
 3. Vite's `mode`: `"production"` → `prod`, `"staging"` → `staging`, anything else → `dev`
 
 You can fully replace this with your own function — return any string key,

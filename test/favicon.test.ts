@@ -25,6 +25,11 @@ describe("tintSvg", () => {
 		expect(out.indexOf("<svg")).toBeLessThan(out.indexOf("<filter"));
 	});
 
+	it("tints an svg that has a comment after the closing tag", () => {
+		const out = tintSvg("<svg><circle/></svg>\n<!-- made with x -->\n", "#ff0000");
+		expect(out).toContain('<g filter="url(#whereami-tint)"><circle/></g></svg>');
+	});
+
 	it("returns the input unchanged if it doesn't look like an svg", () => {
 		expect(tintSvg("not an svg", "#ff0000")).toBe("not an svg");
 	});
@@ -85,6 +90,18 @@ describe("findFaviconSource", () => {
 
 	it("prefers public/ over static/ when both exist", async () => {
 		const root = path.join(fixtures, "public-over-static");
+		const found = await findFaviconSource(root, undefined);
+		expect(found).toBe(path.join(root, "public/favicon.svg"));
+	});
+
+	it("finds the icon index.html links from public/, ignoring its query string", async () => {
+		const root = path.join(fixtures, "linked-public");
+		const found = await findFaviconSource(root, undefined);
+		expect(found).toBe(path.join(root, "public/logo.svg"));
+	});
+
+	it("doesn't let a linked .ico hide the favicon.svg next to it", async () => {
+		const root = path.join(fixtures, "linked-ico");
 		const found = await findFaviconSource(root, undefined);
 		expect(found).toBe(path.join(root, "public/favicon.svg"));
 	});

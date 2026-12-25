@@ -83,6 +83,35 @@ describe("build", () => {
 		expect(favicon).toContain('flood-color="#f59e0b"');
 	});
 
+	it("respects Vite's publicDir, envDir and a relative base on nested pages", async () => {
+		await build({
+			root: basicRoot,
+			configFile: false,
+			logLevel: "silent",
+			mode: "development",
+			base: "./",
+			publicDir: "../withicon/public",
+			envDir: "env",
+			build: {
+				outDir: "dist-test",
+				write: true,
+				rollupOptions: {
+					input: ["index.html", "nested/index.html"].map((page) => path.join(basicRoot, page)),
+				},
+			},
+			plugins: [whereami()],
+		});
+
+		const outDir = path.join(basicRoot, "dist-test");
+		for (const page of ["index.html", "nested/index.html"]) {
+			const html = await readFile(path.join(outDir, page), "utf-8");
+			expect(html).toContain('name="app-environment" content="staging"');
+			const href = html.match(/rel="icon"[^>]*href="([^"]+)"/)?.[1] ?? "";
+			const favicon = await readFile(path.resolve(outDir, path.dirname(page), href), "utf-8");
+			expect(favicon).toContain("<filter");
+		}
+	});
+
 	it("respects a custom detect() and environments map", async () => {
 		await build({
 			root: basicRoot,

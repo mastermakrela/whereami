@@ -30,6 +30,7 @@ export type {
 	BadgeOptions,
 	BadgeEndpointOptions,
 	WhereAmIBuild,
+	PkgInfo,
 } from "./types.js";
 
 const FAVICON_BASENAME = "__whereami-favicon";
@@ -72,6 +73,7 @@ export default function whereami(options: WhereAmIOptions = {}): Plugin {
 
 	let root: string;
 	let base: string;
+	let publicDir: string | undefined;
 	let command: "build" | "serve";
 	let env: Record<string, string>;
 	let envKey: string;
@@ -89,7 +91,7 @@ export default function whereami(options: WhereAmIOptions = {}): Plugin {
 		if (!faviconPromise) {
 			const promise: Promise<FaviconResult | null> = (async () => {
 				if (!faviconEnabled || !envConfig.color) return null;
-				const source = await findFaviconSource(root, options.favicon);
+				const source = await findFaviconSource(root, options.favicon, publicDir);
 				faviconSourcePath = source;
 				return resolveFavicon(source, envConfig.color, pkg.name);
 			})();
@@ -122,9 +124,10 @@ export default function whereami(options: WhereAmIOptions = {}): Plugin {
 				}
 				root = config.root;
 				base = config.base;
+				publicDir = config.publicDir || undefined;
 				command = config.command;
 				pkg = options.pkg ?? (await readPkgInfo(root, options.packageJsonPath));
-				env = loadEnv(config.mode, root, "");
+				env = loadEnv(config.mode, config.envDir, "");
 				envKey = detect({ mode: config.mode, command, env });
 				envConfig = environments[envKey] ?? {};
 			},
@@ -189,7 +192,7 @@ export default function whereami(options: WhereAmIOptions = {}): Plugin {
 			});
 		},
 
-		async transformIndexHtml(html) {
+		async transformIndexHtml(html, { path }) {
 			let out = applyTitlePrefix(html, envConfig.titlePrefix ?? "");
 			const tags = [];
 
@@ -203,7 +206,10 @@ export default function whereami(options: WhereAmIOptions = {}): Plugin {
 			const favicon = await computeFavicon();
 			if (favicon) {
 				out = stripFaviconLinks(out);
-				tags.push(faviconLinkTag(joinUrl(base, faviconFileNameFor(favicon.ext)), favicon.ext));
+				// A relative `base` resolves against the page, so a nested page has to climb back up.
+				const up = base.startsWith(".") ? "../".repeat(path.split("/").length - 2) : "";
+				const href = joinUrl(base, up + faviconFileNameFor(favicon.ext));
+				tags.push(faviconLinkTag(href, favicon.ext));
 			}
 
 			if (banner.enabled) {
